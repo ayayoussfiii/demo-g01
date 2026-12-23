@@ -1,0 +1,53 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlastiAtlas : démo d'audit (G01)</title><style>
+:root{--n:#1f3a5f;--r:#b5452f;--g:#2e7d4f;--bg:#f3f5f9}*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:#1c2533;line-height:1.5}
+header{background:var(--n);color:#fff;padding:36px 20px;text-align:center}header h1{margin:0;font-size:clamp(22px,4vw,34px)}
+main{max-width:980px;margin:auto;padding:16px}section{background:#fff;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 2px 8px #0001}
+h2{margin:0 0 12px;color:var(--n)}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.k div{background:var(--bg);border-radius:10px;padding:12px}.k b{display:block;font-size:28px;color:var(--n)}
+button{border:1px solid var(--n);background:#fff;color:var(--n);border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;margin:0 6px 6px 0}
+button.on{background:var(--n);color:#fff}button.a{background:var(--r);border-color:var(--r);color:#fff}
+svg{width:100%;height:auto}.node rect{fill:#e8edf5;stroke:var(--n);transition:fill .4s}.node.hit rect{fill:#f3b4a8;stroke:var(--r)}
+.node text{font-size:13px;text-anchor:middle}line{stroke:#9aa9bb}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #dde;padding:6px;text-align:left}
+.bar{height:10px;border-radius:5px}label{display:block;margin:8px 0}input[type=range]{width:100%}small{color:#667}
+</style></head><body>
+<header><h1>Sécuriser l'usine sans l'arrêter</h1><p>Démo interactive · Mission G01 · SecuIndus Conseil<br>Aya YOUSSFI · Meryem ECHCHARYFY · Fatim-ezzahra EL AISSAOUI</p></header>
+<main>
+<p><small>Client, agence et données fictifs, à des fins pédagogiques. La simulation est une illustration, pas un outil de test.</small></p>
+<section><div class="k"><div><b>136</b>équipements découverts (112 déclarés)</div><div><b>14</b>risques évalués</div><div><b>17</b>actions sur 12 mois</div><div><b>149 → 50</b>somme des scores de risque</div></div></section>
+<section><h2>1. Simuler un rançongiciel</h2>
+<button id="flat" class="on">Réseau actuel (plat)</button><button id="seg">Réseau segmenté (cible)</button><button id="go" class="a">▶ Lancer l'attaque</button>
+<svg id="net" viewBox="0 0 800 330" role="img" aria-label="Carte du réseau"></svg><p id="msg" aria-live="polite">Point d'entrée : un e-mail piégé ouvert sur un poste de bureau.</p></section>
+<section><h2>2. Choisir un scénario d'investissement</h2><div id="sc"></div><div class="k" id="out"></div></section>
+<section><h2>3. Et si nos hypothèses changeaient ?</h2>
+<label>Probabilité annuelle d'incident sans plan : <b id="pv"></b><input type="range" id="p" min="5" max="50" value="30"></label>
+<label>Jours d'arrêt : <b id="dv"></b><input type="range" id="d" min="1" max="14" value="7"></label>
+<p>Perte annuelle espérée sans plan : <b id="loss"></b></p><small>Coût = jours × 320 kMAD × 45 % + 700 kMAD (restauration, pénalités, heures supplémentaires).</small></section>
+<section><h2>4. Registre des risques</h2><button id="bf" class="on">Avant le plan</button><button id="af">Après le plan (objectif)</button><table id="rk"></table></section>
+</main><script>
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const N={mail:[90,40,'Poste piégé'],bur:[250,40,'Bureautique'],srv:[90,150,'Serveurs / ERP'],sav:[250,150,'Sauvegardes'],wifi:[90,260,'Wi-Fi / IoT'],
+fw:[400,150,'Pare-feu'],sup:[560,60,'Supervision'],p1:[710,60,'Presses 1-5'],p2:[710,160,'Presses 6-10'],p3:[710,260,'Presses 11-14']};
+const flat=[['mail','bur'],['bur','srv'],['bur','sav'],['bur','wifi'],['bur','fw'],['fw','sup'],['sup','p1'],['sup','p2'],['sup','p3']];
+let seg=false,timers=[];
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+function draw(){timers.forEach(clearTimeout);const s=$('net');s.innerHTML='';
+for(const[a,b]of flat)el('line',{x1:N[a][0],y1:N[a][1],x2:N[b][0],y2:N[b][1],'stroke-width':2,'stroke-dasharray':seg&&(b=='sav'||b=='sup'||b=='srv')?'5 6':'none'},s);
+for(const k in N){const[x,y,t]=N[k],g=el('g',{class:'node',id:'n-'+k},s);el('rect',{x:x-60,y:y-22,width:120,height:44,rx:8},g);el('text',{x,y:y+5},g).textContent=k=='fw'&&!seg?'Commutateur':t}
+$('flat').className=seg?'':'on';$('seg').className=seg?'on':'';$('msg').textContent="Point d'entrée : un e-mail piégé ouvert sur un poste de bureau."}
+$('flat').onclick=()=>{seg=false;draw()};$('seg').onclick=()=>{seg=true;draw()};
+$('go').onclick=()=>{draw();const w=seg?[['mail'],['bur']]:[['mail'],['bur'],['srv','sav','wifi','fw'],['sup'],['p1','p2','p3']];
+w.forEach((l,i)=>timers.push(setTimeout(()=>{l.forEach(k=>$('n-'+k).classList.add('hit'));if(i==w.length-1)$('msg').textContent=seg?"Attaque contenue en bureautique : la production continue, les sauvegardes restent intactes (scénario visé).":"Production arrêtée : environ 1 708 kMAD pour 7 jours d'arrêt."},i*800)))};
+const S=[['Statu quo',0,30,512,'aucune'],['Essentiel',257,18,234,'A1 à A4, A10 à A12'],['Recommandé',1013,8,80,'les 17']];
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>pick(i);$('sc').appendChild(b)});
+function pick(i){[...$('sc').children].forEach((b,j)=>b.className=i==j?'on':'');const[,bud,p,l,a]=S[i];
+$('out').innerHTML=`<div><b>${bud} kMAD</b>budget</div><div><b>${p} %</b>probabilité annuelle</div><div><b>${l} kMAD</b>perte annuelle espérée</div><div><b>${a}</b>actions</div>`}
+function calc(){const p=+$('p').value,d=+$('d').value;$('pv').textContent=p+' %';$('dv').textContent=d+' j';$('loss').textContent=Math.round(p/100*(d*144+700))+' kMAD'}
+$('p').oninput=$('d').oninput=calc;
+const R=['Propagation bureautique vers les presses','Chiffrement des serveurs et sauvegardes','Intrusion par accès fournisseur','IHM avec mot de passe par défaut','Système en fin de support','Hameçonnage réussi',"Vol d'identifiants administrateur",'Incapacité à redémarrer','Contournement du pare-feu','Connexion via le Wi-Fi partagé','Infection par clé USB','Vulnérabilité non corrigée','Fuite de données personnelles','Accès physique non autorisé'],
+B=[16,16,12,12,12,12,12,12,9,9,9,8,6,4],A=[6,4,4,3,4,6,4,4,3,3,3,2,2,2];
+function risks(v,after){$('bf').className=after?'':'on';$('af').className=after?'on':'';$('rk').innerHTML='<tr><th>N°</th><th>Risque</th><th>Score</th><th style="width:30%"></th></tr>'+v.map((s,i)=>`<tr><td>R${String(i+1).padStart(2,'0')}</td><td>${R[i]}</td><td>${s}</td><td><div class="bar" style="width:${s/16*100}%;background:${s>12?'#b5452f':s>8?'#dd8a3e':s>4?'#d9b23c':'#2e7d4f'}"></div></td></tr>`).join('')}
+$('bf').onclick=()=>risks(B,0);$('af').onclick=()=>risks(A,1);
+draw();pick(2);calc();risks(B,0);
+</script></body></html>
